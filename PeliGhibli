@@ -1,0 +1,169 @@
+
+import os
+import struct
+
+# --------------------------
+#   ARCHIVOS Y UTILIDADES
+# --------------------------
+
+TXT_FILE = "peliculas_ghibli.txt"
+BIN_FILE = "peliculas_ghibli.bin"
+
+
+# Crear archivo si no existe (texto)
+def crear_archivo_texto():
+    if not os.path.exists(TXT_FILE):
+        with open(TXT_FILE, "w", encoding="utf-8") as f:
+            f.write("=== Catálogo de Películas Studio Ghibli ===\n")
+        print("Archivo de texto creado.")
+    else:
+        print("Archivo de texto ya existe.")
+
+
+# Guardar película en archivo de texto
+def guardar_pelicula_txt(nombre, director, anio, genero):
+    try:
+        if nombre.strip() == "":
+            raise ValueError("El nombre no puede estar vacío.")
+        with open(TXT_FILE, "a", encoding="utf-8") as f:
+            f.write(f"{nombre}|{director}|{anio}|{genero}\n")
+    except Exception as e:
+        print("Error al guardar película:", e)
+
+
+# Leer todas las películas
+def mostrar_peliculas():
+    try:
+        with open(TXT_FILE, "r", encoding="utf-8") as f:
+            print("\n----- CATÁLOGO COMPLETO -----")
+            for linea in f:
+                if "|" in linea:
+                    datos = linea.strip().split("|")
+                    print(f"Nombre: {datos[0]}, Director: {datos[1]}, Año: {datos[2]}, Género: {datos[3]}")
+    except FileNotFoundError:
+        print("ERROR: El archivo de texto no existe.")
+    except Exception as e:
+        print("Ocurrió un error:", e)
+
+
+# Buscar película por nombre
+def buscar_pelicula(nombre_buscar):
+    try:
+        with open(TXT_FILE, "r", encoding="utf-8") as f:
+            for linea in f:
+                if linea.lower().startswith(nombre_buscar.lower()):
+                    datos = linea.strip().split("|")
+                    return datos
+        return None
+    except FileNotFoundError:
+        print("ERROR: Archivo no encontrado.")
+    except Exception as e:
+        print("Ocurrió un error:", e)
+
+
+# --------------------------
+#      ARCHIVO BINARIO
+# --------------------------
+
+# Guardar popularidad en binario
+def guardar_popularidad(nombre, popularidad):
+    try:
+        if not (1 <= popularidad <= 100):
+            raise ValueError("La popularidad debe ser entre 1 y 100.")
+
+        with open(BIN_FILE, "ab") as f:
+            nombre_bytes = nombre.encode("utf-8")
+            f.write(struct.pack("I", len(nombre_bytes)))  # Tamaño del nombre
+            f.write(nombre_bytes)                        # Nombre
+            f.write(struct.pack("I", popularidad))       # Popularidad
+    except Exception as e:
+        print("Error al guardar datos binarios:", e)
+
+
+# Leer datos binarios
+def mostrar_datos_binarios():
+    try:
+        with open(BIN_FILE, "rb") as f:
+            print("\n----- DATOS BINARIOS (POPULARIDAD) -----")
+            while True:
+                size_bytes = f.read(4)
+                if not size_bytes:
+                    break
+
+                size = struct.unpack("I", size_bytes)[0]
+                nombre = f.read(size).decode("utf-8")
+                popularidad = struct.unpack("I", f.read(4))[0]
+
+                print(f"Película: {nombre} | Popularidad: {popularidad}")
+    except FileNotFoundError:
+        print("ERROR: El archivo binario no existe.")
+    except Exception as e:
+        print("Ocurrió un error al leer binarios:", e)
+    finally:
+        print("Lectura binaria finalizada.")
+
+
+# --------------------------
+#         MENÚ PRINCIPAL
+# --------------------------
+
+def menu():
+    crear_archivo_texto()
+
+    while True:
+        print("\n===== MI COLECCIÓN DIGITAL: Studio Ghibli =====")
+        print("1. Agregar película")
+        print("2. Mostrar catálogo completo")
+        print("3. Buscar película por nombre")
+        print("4. Mostrar datos binarios (popularidad)")
+        print("5. Salir")
+
+        opcion = input("Elige una opción: ")
+
+        try:
+            if opcion == "1":
+                nombre = input("Nombre de la película: ")
+                director = input("Director: ")
+                anio = input("Año: ")
+                genero = input("Género: ")
+
+                guardar_pelicula_txt(nombre, director, anio, genero)
+
+                pop = int(input("Nivel de popularidad (1-100): "))
+                guardar_popularidad(nombre, pop)
+
+                print("Película agregada con éxito.")
+
+            elif opcion == "2":
+                mostrar_peliculas()
+
+            elif opcion == "3":
+                buscar = input("Ingresa el nombre a buscar: ")
+                resultado = buscar_pelicula(buscar)
+                if resultado:
+                    print(f"\nEncontrada:")
+                    print(f"Nombre: {resultado[0]}")
+                    print(f"Director: {resultado[1]}")
+                    print(f"Año: {resultado[2]}")
+                    print(f"Género: {resultado[3]}")
+                else:
+                    print("No se encontró esa película.")
+
+            elif opcion == "4":
+                mostrar_datos_binarios()
+
+            elif opcion == "5":
+                print("Saliendo del programa...")
+                break
+
+            else:
+                raise ValueError("Opción inválida")
+
+        except ValueError as ve:
+            print("Error:", ve)
+        except Exception as e:
+            print("Ocurrió un error inesperado:", e)
+
+
+# Ejecutar menú
+menu()
